@@ -1,0 +1,17 @@
+{
+  "name": "iobroker.mumble-server",
+  "version": "0.1.0",
+  "description": "Read-only Mumble server monitoring, live channel occupancy and session events for ioBroker.",
+  "author": "EvilEls",
+  "license": "MIT",
+  "main": "main.js",
+  "engines": { "node": ">=22.16.0" },
+  "scripts": { "test": "node --test", "generate:ice": "slice2js --output-dir lib/slice lib/slice/MumbleRead.ice" },
+  "dependencies": {
+    "@iobroker/adapter-core": "^3.2.3",
+    "@zeroc/ice": "3.8.3"
+  },
+  "repository": { "type": "git", "url": "https://github.com/EvilEls/ioBroker.mumble-server.git" },
+  "files": ["main.js", "lib", "admin", "io-package.json", "README.md", "LICENSE"],
+  "keywords": ["iobroker", "mumble", "murmur", "monitoring"]
+}

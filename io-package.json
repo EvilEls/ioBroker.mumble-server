@@ -1,0 +1,366 @@
+{
+  "common": {
+    "name": "mumble-server",
+    "version": "0.1.0",
+    "titleLang": {
+      "en": "Mumble Server",
+      "de": "Mumble-Server"
+    },
+    "desc": {
+      "en": "Read-only Mumble server monitoring with live channels, online users and session events.",
+      "de": "Mumble-Server überwachen mit Live-Kanälen, Online-Nutzern und Sitzungsereignissen."
+    },
+    "authors": [
+      "EvilEls"
+    ],
+    "licenseInformation": {
+      "type": "free",
+      "license": "MIT"
+    },
+    "platform": "Javascript/Node.js",
+    "mode": "daemon",
+    "enabled": false,
+    "compact": false,
+    "icon": "mumble.svg",
+    "extIcon": "https://raw.githubusercontent.com/EvilEls/ioBroker.mumble-server/main/admin/mumble.svg",
+    "readme": "https://github.com/EvilEls/ioBroker.mumble-server/blob/main/README.md",
+    "type": "utility",
+    "connectionType": "local",
+    "dataSource": "poll",
+    "dependencies": [
+      {
+        "js-controller": ">=6.0.11"
+      }
+    ],
+    "globalDependencies": [
+      {
+        "admin": ">=8.3.11"
+      }
+    ],
+    "adminUI": {
+      "config": "json"
+    },
+    "adminTab": {
+      "name": {
+        "en": "Mumble Server",
+        "de": "Mumble-Server"
+      },
+      "order": 131
+    }
+  },
+  "native": {
+    "iceHost": "127.0.0.1",
+    "icePort": 6502,
+    "iceSecret": "",
+    "serverId": 1,
+    "pollSeconds": 15,
+    "udpHost": "",
+    "udpPort": 64738
+  },
+  "protectedNative": [
+    "iceSecret"
+  ],
+  "encryptedNative": [
+    "iceSecret"
+  ],
+  "instanceObjects": [
+    {
+      "_id": "info",
+      "type": "channel",
+      "common": {
+        "name": {
+          "en": "Connection",
+          "de": "Verbindung"
+        }
+      },
+      "native": {}
+    },
+    {
+      "_id": "server",
+      "type": "channel",
+      "common": {
+        "name": {
+          "en": "Server",
+          "de": "Server"
+        }
+      },
+      "native": {}
+    },
+    {
+      "_id": "users",
+      "type": "channel",
+      "common": {
+        "name": {
+          "en": "Users",
+          "de": "Nutzer"
+        }
+      },
+      "native": {}
+    },
+    {
+      "_id": "channels",
+      "type": "channel",
+      "common": {
+        "name": {
+          "en": "Channels",
+          "de": "Kanäle"
+        }
+      },
+      "native": {}
+    },
+    {
+      "_id": "events",
+      "type": "channel",
+      "common": {
+        "name": {
+          "en": "Events",
+          "de": "Ereignisse"
+        }
+      },
+      "native": {}
+    },
+    {
+      "_id": "info.connection",
+      "type": "state",
+      "common": {
+        "name": {
+          "en": "Ice connection",
+          "de": "Ice-Verbindung"
+        },
+        "type": "boolean",
+        "role": "indicator.connected",
+        "read": true,
+        "write": false
+      },
+      "native": {}
+    },
+    {
+      "_id": "info.lastPoll",
+      "type": "state",
+      "common": {
+        "name": {
+          "en": "Last poll",
+          "de": "Letzter Abruf"
+        },
+        "type": "string",
+        "role": "date",
+        "read": true,
+        "write": false
+      },
+      "native": {}
+    },
+    {
+      "_id": "info.lastError",
+      "type": "state",
+      "common": {
+        "name": {
+          "en": "Last connection error",
+          "de": "Letzter Verbindungsfehler"
+        },
+        "type": "string",
+        "role": "text",
+        "read": true,
+        "write": false
+      },
+      "native": {}
+    },
+    {
+      "_id": "info.dashboard",
+      "type": "state",
+      "common": {
+        "name": {
+          "en": "Dashboard snapshot",
+          "de": "Dashboard-Daten"
+        },
+        "type": "string",
+        "role": "json",
+        "read": true,
+        "write": false
+      },
+      "native": {}
+    },
+    {
+      "_id": "server.running",
+      "type": "state",
+      "common": {
+        "name": {
+          "en": "Server running",
+          "de": "Server läuft"
+        },
+        "type": "boolean",
+        "role": "indicator",
+        "read": true,
+        "write": false
+      },
+      "native": {}
+    },
+    {
+      "_id": "server.version",
+      "type": "state",
+      "common": {
+        "name": {
+          "en": "Server version",
+          "de": "Serverversion"
+        },
+        "type": "string",
+        "role": "text",
+        "read": true,
+        "write": false
+      },
+      "native": {}
+    },
+    {
+      "_id": "server.uptimeSeconds",
+      "type": "state",
+      "common": {
+        "name": {
+          "en": "Server uptime",
+          "de": "Serverlaufzeit"
+        },
+        "type": "number",
+        "role": "value.interval",
+        "read": true,
+        "write": false,
+        "unit": "s"
+      },
+      "native": {}
+    },
+    {
+      "_id": "server.udpReachable",
+      "type": "state",
+      "common": {
+        "name": {
+          "en": "UDP reachable",
+          "de": "Per UDP erreichbar"
+        },
+        "type": "boolean",
+        "role": "indicator",
+        "read": true,
+        "write": false
+      },
+      "native": {}
+    },
+    {
+      "_id": "server.pingMs",
+      "type": "state",
+      "common": {
+        "name": {
+          "en": "UDP round-trip time",
+          "de": "UDP-Antwortzeit"
+        },
+        "type": "number",
+        "role": "value",
+        "read": true,
+        "write": false,
+        "unit": "ms"
+      },
+      "native": {}
+    },
+    {
+      "_id": "server.bandwidthLimit",
+      "type": "state",
+      "common": {
+        "name": {
+          "en": "Bandwidth limit per user",
+          "de": "Bandbreitenlimit je Nutzer"
+        },
+        "type": "number",
+        "role": "value",
+        "read": true,
+        "write": false,
+        "unit": "bit/s"
+      },
+      "native": {}
+    },
+    {
+      "_id": "users.online",
+      "type": "state",
+      "common": {
+        "name": {
+          "en": "Online users",
+          "de": "Nutzer online"
+        },
+        "type": "number",
+        "role": "value",
+        "read": true,
+        "write": false
+      },
+      "native": {}
+    },
+    {
+      "_id": "users.max",
+      "type": "state",
+      "common": {
+        "name": {
+          "en": "Maximum users",
+          "de": "Maximale Nutzerzahl"
+        },
+        "type": "number",
+        "role": "value",
+        "read": true,
+        "write": false
+      },
+      "native": {}
+    },
+    {
+      "_id": "users.sessions",
+      "type": "state",
+      "common": {
+        "name": {
+          "en": "Online sessions",
+          "de": "Aktive Sitzungen"
+        },
+        "type": "string",
+        "role": "json",
+        "read": true,
+        "write": false
+      },
+      "native": {}
+    },
+    {
+      "_id": "channels.list",
+      "type": "state",
+      "common": {
+        "name": {
+          "en": "Channels and occupancy",
+          "de": "Kanäle und Belegung"
+        },
+        "type": "string",
+        "role": "json",
+        "read": true,
+        "write": false
+      },
+      "native": {}
+    },
+    {
+      "_id": "events.lastEvent",
+      "type": "state",
+      "common": {
+        "name": {
+          "en": "Last user event",
+          "de": "Letztes Nutzerereignis"
+        },
+        "type": "string",
+        "role": "json",
+        "read": true,
+        "write": false
+      },
+      "native": {}
+    },
+    {
+      "_id": "events.recent",
+      "type": "state",
+      "common": {
+        "name": {
+          "en": "Recent user events",
+          "de": "Letzte Nutzerereignisse"
+        },
+        "type": "string",
+        "role": "json",
+        "read": true,
+        "write": false
+      },
+      "native": {}
+    }
+  ]
+}

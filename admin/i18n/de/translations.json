@@ -1,0 +1,11 @@
+{
+  "Ice monitoring": "Ice-Überwachung",
+  "Ice host": "Ice-Host",
+  "Ice port": "Ice-Port",
+  "Virtual server ID": "Virtuelle Server-ID",
+  "Ice read secret": "Ice-Leseschlüssel",
+  "Polling interval (seconds)": "Abfrageintervall (Sekunden)",
+  "Optional UDP probe": "Optionale UDP-Statusabfrage",
+  "Mumble host (blank disables UDP)": "Mumble-Host (leer deaktiviert UDP)",
+  "Mumble UDP port": "Mumble-UDP-Port"
+}

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Mumble Server</title>
+    <link rel="stylesheet" href="dashboard.css">
+    <script defer src="../../lib/js/socket.io.js"></script>
+    <script defer src="dashboard.js"></script>
+</head>
+<body>
+    <main>
+        <header><img src="mumble.svg" alt="" width="42" height="42"><h1>Mumble Server</h1><span id="instance"></span><span id="connection" role="status"></span></header>
+        <p id="notice" role="status" hidden></p>
+        <dl class="stats">
+            <div><dt data-label="status">Server status</dt><dd id="running"></dd></div>
+            <div><dt data-label="online">Online</dt><dd id="online"></dd></div>
+            <div><dt data-label="uptime">Uptime</dt><dd id="uptime"></dd></div>
+            <div><dt data-label="latency">UDP response time</dt><dd id="latency"></dd></div>
+            <div><dt data-label="version">Mumble version</dt><dd id="version"></dd></div>
+            <div><dt data-label="poll">Last poll</dt><dd id="poll"></dd></div>
+        </dl>
+        <div class="panels">
+            <section aria-labelledby="channels-title">
+                <h2 id="channels-title" data-label="channels">Channels</h2>
+                <label class="volume"><input type="checkbox" id="occupied"><span data-label="occupied">Occupied channels only</span></label>
+                <div id="channels"></div>
+            </section>
+            <section aria-labelledby="sessions-title">
+                <h2 id="sessions-title" data-label="sessions">Online sessions</h2>
+                <label class="search"><span data-label="search">Search by name or channel</span><input id="search" type="search"></label>
+                <div id="users"></div>
+            </section>
+        </div>
+        <section aria-labelledby="events-title">
+            <h2 id="events-title" data-label="events">Recent activity</h2>
+            <div id="events"></div>
+        </section>
+    </main>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "Ice monitoring": "Ice monitoring",
+  "Ice host": "Ice host",
+  "Ice port": "Ice port",
+  "Virtual server ID": "Virtual server ID",
+  "Ice read secret": "Ice read secret",
+  "Polling interval (seconds)": "Polling interval (seconds)",
+  "Optional UDP probe": "Optional UDP probe",
+  "Mumble host (blank disables UDP)": "Mumble host (blank disables UDP)",
+  "Mumble UDP port": "Mumble UDP port"
+}

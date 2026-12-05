@@ -1,0 +1,57 @@
+{
+  "type": "panel",
+  "i18n": "i18n",
+  "items": {
+    "ice": {
+      "type": "header",
+      "text": "Ice monitoring"
+    },
+    "iceHost": {
+      "type": "text",
+      "label": "Ice host",
+      "sm": 6
+    },
+    "icePort": {
+      "type": "number",
+      "label": "Ice port",
+      "min": 1,
+      "max": 65535,
+      "sm": 3
+    },
+    "serverId": {
+      "type": "number",
+      "label": "Virtual server ID",
+      "min": 1,
+      "max": 65535,
+      "sm": 3
+    },
+    "iceSecret": {
+      "type": "password",
+      "label": "Ice read secret",
+      "sm": 6
+    },
+    "pollSeconds": {
+      "type": "number",
+      "label": "Polling interval (seconds)",
+      "min": 5,
+      "max": 300,
+      "sm": 6
+    },
+    "probe": {
+      "type": "header",
+      "text": "Optional UDP probe"
+    },
+    "udpHost": {
+      "type": "text",
+      "label": "Mumble host (blank disables UDP)",
+      "sm": 8
+    },
+    "udpPort": {
+      "type": "number",
+      "label": "Mumble UDP port",
+      "min": 1,
+      "max": 65535,
+      "sm": 4
+    }
+  }
+}
