@@ -1,4 +1,7 @@
 {
+  "Optional moderation": "Optionale Moderation",
+  "Enable moderation actions": "Moderationsaktionen aktivieren",
+  "Ice write secret (separate from read secret)": "Separater Ice-Schreibschlüssel",
   "Ice monitoring": "Ice-Überwachung",
   "Ice host": "Ice-Host",
   "Ice port": "Ice-Port",

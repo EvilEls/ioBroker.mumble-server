@@ -37,6 +37,20 @@
       "max": 300,
       "sm": 6
     },
+    "moderation": {
+      "type": "header",
+      "text": "Optional moderation"
+    },
+    "moderationEnabled": {
+      "type": "checkbox",
+      "label": "Enable moderation actions",
+      "sm": 6
+    },
+    "iceWriteSecret": {
+      "type": "password",
+      "label": "Ice write secret (separate from read secret)",
+      "sm": 6
+    },
     "probe": {
       "type": "header",
       "text": "Optional UDP probe"

@@ -28,6 +28,7 @@
             </section>
             <section aria-labelledby="sessions-title">
                 <h2 id="sessions-title" data-label="sessions">Online sessions</h2>
+                <p id="moderation-status" role="status" hidden></p>
                 <label class="search"><span data-label="search">Search by name or channel</span><input id="search" type="search"></label>
                 <div id="users"></div>
             </section>
@@ -37,5 +38,19 @@
             <div id="events"></div>
         </section>
     </main>
+    <dialog id="moderation-dialog" aria-labelledby="moderation-title">
+        <form id="moderation-form">
+            <h2 id="moderation-title" data-label="manage">Manage session</h2>
+            <p id="moderation-user"></p>
+            <label><span data-label="action">Action</span><select id="moderation-action"></select></label>
+            <label id="moderation-destination"><span data-label="destination">Destination channel</span><select id="moderation-channel" required></select></label>
+            <p id="moderation-hint" class="muted" hidden></p>
+            <p id="moderation-error" role="status" hidden></p>
+            <div class="dialog-actions">
+                <button id="moderation-close" type="button" data-label="cancel">Cancel</button>
+                <button id="moderation-submit" type="submit" data-label="apply">Apply</button>
+            </div>
+        </form>
+    </dialog>
 </body>
 </html>

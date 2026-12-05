@@ -4,9 +4,11 @@ const assert = require('node:assert/strict');
 const dgram = require('node:dgram');
 const net = require('node:net');
 const { once } = require('node:events');
+const Module = require('node:module');
 const test = require('node:test');
 const { ping } = require('../lib/ping');
 const { summarize, sessionEvents } = require('../lib/snapshot');
+const { moderationCommand } = require('../lib/moderation');
 const metadata = require('../io-package.json');
 
 test('the snapshot maps sessions to channels and excludes private fields', () => {
@@ -63,7 +65,7 @@ test('UDP probe accepts only a matching Mumble response', async t => {
     assert.ok(value.pingMs >= 0);
 });
 
-test('the generated Ice binding reads authenticated 1.0 requests over TCP', async t => {
+test('Ice reads with the read key and applies moderation with the separate write key', async t => {
     const { Ice } = await import('@zeroc/ice');
     const { MumbleServer } = await import('../lib/slice/MumbleRead.js');
     const { connectIce } = await import('../lib/ice.mjs');
@@ -75,6 +77,9 @@ test('the generated Ice binding reads authenticated 1.0 requests over TCP', asyn
         return value;
     };
     const requests = [];
+    const user = new MumbleServer.User();
+    Object.assign(user, { session: 4, userid: -1, name: 'Freya', deaf: true, suppress: true, comment: 'status' });
+    const changes = [];
     const connections = new Set();
     const server = net.createServer(socket => {
         connections.add(socket);
@@ -102,7 +107,8 @@ test('the generated Ice binding reads authenticated 1.0 requests over TCP', asyn
                 request.readByte(); // Operation mode
                 const context = new Map();
                 for (let count = request.readSize(); count > 0; count--) context.set(request.readString(), request.readString());
-                assert.equal(context.get('secret'), 'fixture-read-only');
+                const writes = method === 'setState' || method === 'kickUser';
+                assert.equal(context.get('secret'), writes ? 'fixture-write' : 'fixture-read-only');
                 request.startEncapsulation();
                 const response = new Ice.OutputStream(communicator);
                 response.writeInt(id);
@@ -121,18 +127,36 @@ test('the generated Ice binding reads authenticated 1.0 requests over TCP', asyn
                     case 'isRunning': response.writeBool(true); break;
                     case 'getUptime': response.writeInt(3600); break;
                     case 'getUsers': {
-                        const user = new MumbleServer.User();
-                        user.name = 'Freya';
-                        user.session = 4;
                         MumbleServer.UserMapHelper.write(response, new Map([[4, user]]));
                         break;
                     }
                     case 'getChannels': {
                         const channel = new MumbleServer.Channel();
                         channel.name = 'Lobby';
-                        MumbleServer.ChannelMapHelper.write(response, new Map([[0, channel]]));
+                        const destination = new MumbleServer.Channel();
+                        Object.assign(destination, { id: 2, name: 'Games' });
+                        MumbleServer.ChannelMapHelper.write(response, new Map([[0, channel], [2, destination]]));
                         break;
                     }
+                    case 'getState':
+                        assert.equal(request.readInt(), 4);
+                        MumbleServer.User.write(response, user);
+                        break;
+                    case 'setState': {
+                        const state = MumbleServer.User.read(request);
+                        assert.equal(state.name, user.name);
+                        assert.equal(state.deaf, true);
+                        assert.equal(state.suppress, true);
+                        assert.equal(state.comment, 'status');
+                        changes.push({ channel: state.channel, mute: state.mute });
+                        Object.assign(user, state);
+                        break;
+                    }
+                    case 'kickUser':
+                        assert.equal(request.readInt(), 4);
+                        assert.match(request.readString(), /administrator/);
+                        changes.push('kick');
+                        break;
                     default: assert.fail(method);
                 }
                 response.endEncapsulation();
@@ -147,7 +171,8 @@ test('the generated Ice binding reads authenticated 1.0 requests over TCP', asyn
         for (const socket of connections) socket.destroy();
         server.close();
     });
-    const client = connectIce({ host: '127.0.0.1', port: server.address().port, secret: 'fixture-read-only', serverId: 1 });
+    const config = { host: '127.0.0.1', port: server.address().port, secret: 'fixture-read-only', serverId: 1 };
+    const client = connectIce({ ...config, writeSecret: 'fixture-write' });
     try {
         const reading = await client.read();
         assert.equal(reading.version, '1.6.870');
@@ -155,13 +180,81 @@ test('the generated Ice binding reads authenticated 1.0 requests over TCP', asyn
         assert.equal(reading.users.get(4).name, 'Freya');
         assert.equal(reading.channels.get(0).name, 'Lobby');
         assert.deepEqual(requests.sort(), ['getChannels', 'getServer', 'getUptime', 'getUsers', 'getVersion', 'isRunning']);
+        const target = { session: 4, userId: null, name: 'Freya' };
+        assert.equal(await client.moderate({ ...target, action: 'kick', name: 'Old name' }), 'sessionChanged');
+        assert.equal(await client.moderate({ ...target, action: 'move', channelId: 2, channelName: 'Old channel' }), 'channelChanged');
+        assert.deepEqual(changes, []);
+        assert.equal(await client.moderate({ ...target, action: 'move', channelId: 2, channelName: 'Games' }), 'success');
+        assert.equal(await client.moderate({ ...target, action: 'mute', muted: true }), 'success');
+        assert.equal(await client.moderate({ ...target, action: 'mute', muted: false }), 'success');
+        assert.equal(await client.moderate({ ...target, action: 'kick' }), 'success');
+        assert.deepEqual(changes, [{ channel: 2, mute: false }, { channel: 2, mute: true }, { channel: 2, mute: false }, 'kick']);
+        const readOnly = connectIce(config);
+        try {
+            assert.equal(await readOnly.moderate({ ...target, action: 'kick' }), 'disabled');
+        } finally {
+            await readOnly.close();
+        }
     } finally {
         await client.close();
     }
 });
 
-test('adapter states are read-only and the Ice secret is protected and encrypted', () => {
+test('adapter states are read-only and moderation and secrets default safely', () => {
     assert.ok(metadata.instanceObjects.filter(object => object.type === 'state').every(object => !object.common.write));
-    assert.deepEqual(metadata.protectedNative, ['iceSecret']);
-    assert.deepEqual(metadata.encryptedNative, ['iceSecret']);
+    assert.deepEqual(metadata.protectedNative, ['iceSecret', 'iceWriteSecret']);
+    assert.deepEqual(metadata.encryptedNative, ['iceSecret', 'iceWriteSecret']);
+    assert.equal(metadata.native.moderationEnabled, false);
+    assert.equal(metadata.native.iceWriteSecret, '');
+    assert.equal(metadata.common.messagebox, true);
+});
+
+test('moderation validates the session, action and target without forwarding extra fields', () => {
+    const target = { session: 4, userId: null, name: 'Freya' };
+    assert.equal(moderationCommand({ ...target, action: 'reset' }), null);
+    assert.equal(moderationCommand({ ...target, action: 'mute', muted: 'true' }), null);
+    assert.equal(moderationCommand({ ...target, action: 'move', channelId: 0 }), null);
+    assert.equal(moderationCommand({ ...target, action: 'kick', session: '4' }), null);
+    assert.deepEqual(moderationCommand({ ...target, action: 'kick', reason: '<script>' }), { ...target, action: 'kick' });
+    assert.deepEqual(moderationCommand({ ...target, action: 'move', channelId: 0, channelName: 'Root' }),
+        { ...target, action: 'move', channelId: 0, channelName: 'Root' });
+});
+
+test('the adapter refuses disabled or overlapping moderation and refreshes after success', async () => {
+    class MockAdapter {
+        on() {}
+        log = { info() {} };
+        sendTo(from, command, response, callback) { callback(response); }
+    }
+    const load = Module._load;
+    let adapter;
+    try {
+        Module._load = function (id, ...args) {
+            return id === '@iobroker/adapter-core' ? { Adapter: MockAdapter } : load.call(this, id, ...args);
+        };
+        adapter = require('../main')();
+    } finally {
+        Module._load = load;
+    }
+    const command = { action: 'mute', session: 4, name: 'Freya', userId: null, muted: true };
+    const request = message => new Promise(callback => void adapter.onMessage({
+        command: 'moderate', from: 'system.adapter.admin.0', message, callback,
+    }));
+    let finish;
+    let calls = 0;
+    adapter.client = { moderate: action => {
+        assert.deepEqual(action, command);
+        calls++;
+        return new Promise(resolve => { finish = resolve; });
+    } };
+    assert.equal((await request(command)).code, 'disabled');
+    adapter.moderation = 'enabled';
+    assert.equal((await request({ ...command, session: null })).code, 'invalid');
+    adapter.polling = true;
+    const first = request(command);
+    assert.equal((await request(command)).code, 'busy');
+    finish('success');
+    assert.equal((await first).code, 'success');
+    assert.equal(calls, 1);
+    assert.equal(adapter.refreshRequested, true);
 });

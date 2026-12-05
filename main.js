@@ -3,6 +3,7 @@
 const { Adapter } = require('@iobroker/adapter-core');
 const { ping } = require('./lib/ping');
 const { summarize, sessionEvents } = require('./lib/snapshot');
+const { moderationCommand } = require('./lib/moderation');
 const defaults = require('./io-package.json').native;
 
 function integer(value, fallback, min, max) {
@@ -15,6 +16,7 @@ class MumbleServerAdapter extends Adapter {
         super({ ...options, name: 'mumble-server' });
         this.history = [];
         this.on('ready', () => void this.start().catch(error => this.log.error(this.safeError(error))));
+        this.on('message', message => void this.onMessage(message));
         this.on('unload', callback => {
             this.stopping = true;
             clearTimeout(this.timer);
@@ -23,15 +25,19 @@ class MumbleServerAdapter extends Adapter {
     }
 
     safeError(error) {
-        const message = error.message || String(error);
-        return (this.config.iceSecret ? message.replaceAll(this.config.iceSecret, '[redacted]') : message)
-            .replace(/\s+/g, ' ').slice(0, 360);
+        let message = error.message || String(error);
+        const secrets = [this.config.iceSecret, this.config.iceWriteSecret].filter(Boolean).sort((a, b) => b.length - a.length);
+        for (const secret of secrets) message = message.replaceAll(secret, '[redacted]');
+        return message.replace(/\s+/g, ' ').slice(0, 360);
     }
 
     async start() {
         this.interval = integer(this.config.pollSeconds, defaults.pollSeconds, 5, 300) * 1000;
         this.udpHost = String(this.config.udpHost ?? '').trim();
         this.udpPort = integer(this.config.udpPort, defaults.udpPort, 1, 65535);
+        const writeSecret = this.config.iceWriteSecret;
+        this.moderation = this.config.moderationEnabled !== true ? 'disabled'
+            : !writeSecret?.trim() || writeSecret === this.config.iceSecret ? 'writeSecretRequired' : 'enabled';
         try {
             this.history = JSON.parse((await this.getStateAsync('events.recent'))?.val ?? '[]');
             if (!Array.isArray(this.history)) this.history = [];
@@ -47,6 +53,7 @@ class MumbleServerAdapter extends Adapter {
                 port: integer(this.config.icePort, defaults.icePort, 1, 65535),
                 serverId: integer(this.config.serverId, defaults.serverId, 1, 65535),
                 secret: this.config.iceSecret ?? '',
+                writeSecret: this.moderation === 'enabled' ? writeSecret : undefined,
             });
         } catch (error) {
             this.startupError = this.safeError(error);
@@ -55,6 +62,9 @@ class MumbleServerAdapter extends Adapter {
     }
 
     async poll() {
+        if (this.stopping || this.polling) return;
+        clearTimeout(this.timer);
+        this.polling = true;
         try {
             const [ice, udp] = await Promise.allSettled([
                 this.client?.read(),
@@ -82,6 +92,7 @@ class MumbleServerAdapter extends Adapter {
                 usersMax: probe?.usersMax ?? null, pingMs: probe?.pingMs ?? null,
                 udpReachable: this.udpHost ? Boolean(probe) : null,
                 lastPoll: timestamp, error: ice.reason ? this.safeError(ice.reason) : this.startupError ?? '',
+                moderation: this.moderation,
                 channels: snapshot?.channels ?? [], users: snapshot?.sessions ?? [], events: this.history,
             };
             const states = {
@@ -97,7 +108,39 @@ class MumbleServerAdapter extends Adapter {
         } catch (error) {
             if (!this.stopping) this.log.warn(this.safeError(error));
         } finally {
-            if (!this.stopping) this.timer = setTimeout(() => void this.poll(), this.interval);
+            this.polling = false;
+            const delay = this.refreshRequested ? 0 : this.interval;
+            this.refreshRequested = false;
+            if (!this.stopping) this.timer = setTimeout(() => void this.poll(), delay);
+        }
+    }
+
+    async onMessage(message) {
+        if (message?.command !== 'moderate' || !message.callback || !message.from) return;
+        const reply = (code, detail) => this.sendTo(message.from, message.command, { code, detail }, message.callback);
+        if (this.moderation !== 'enabled' || !this.client || this.stopping) return reply('disabled');
+        const command = moderationCommand(message.message);
+        if (!command) return reply('invalid');
+        if (this.moderating) return reply('busy');
+        this.moderating = true;
+        try {
+            const result = await this.client.moderate(command);
+            if (result === 'success') {
+                this.log.info(`Moderation ${command.action}, session #${command.session}, requested by ${message.from}`);
+                if (this.polling) this.refreshRequested = true;
+                else void this.poll();
+            }
+            reply(result);
+        } catch (error) {
+            if (error.ice_id?.() === '::MumbleServer::InvalidSessionException') {
+                reply('sessionChanged');
+            } else if (error.ice_id?.() === '::MumbleServer::InvalidSecretException') {
+                reply('denied');
+            } else {
+                reply('failed', this.safeError(error));
+            }
+        } finally {
+            this.moderating = false;
         }
     }
 }

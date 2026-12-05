@@ -1,4 +1,4 @@
-// Read-only subset of the Mumble server Slice ABI.
+// Subset of the Mumble server Slice ABI used by the adapter.
 // Based on MumbleServer.ice, copyright The Mumble Developers.
 // BSD-3-Clause, see MUMBLE-LICENSE in this directory.
 
@@ -50,12 +50,17 @@ module MumbleServer {
     exception ServerException {}
     exception ServerBootedException extends ServerException {}
     exception InvalidSecretException extends ServerException {}
+    exception InvalidSessionException extends ServerException {}
+    exception InvalidChannelException extends ServerException {}
 
     interface Server {
         idempotent bool isRunning() throws InvalidSecretException;
         idempotent int getUptime() throws ServerBootedException, InvalidSecretException;
         idempotent UserMap getUsers() throws ServerBootedException, InvalidSecretException;
         idempotent ChannelMap getChannels() throws ServerBootedException, InvalidSecretException;
+        idempotent User getState(int session) throws ServerBootedException, InvalidSessionException, InvalidSecretException;
+        idempotent void setState(User state) throws ServerBootedException, InvalidSessionException, InvalidChannelException, InvalidSecretException;
+        void kickUser(int session, string reason) throws ServerBootedException, InvalidSessionException, InvalidSecretException;
     }
 
     interface Meta {

@@ -1,7 +1,7 @@
 {
   "name": "iobroker.mumble-server",
-  "version": "0.1.0",
-  "description": "Read-only Mumble server monitoring, live channel occupancy and session events for ioBroker.",
+  "version": "0.2.0",
+  "description": "Mumble server monitoring, live channel occupancy and optional user moderation for ioBroker.",
   "author": "EvilEls",
   "license": "MIT",
   "main": "main.js",

@@ -1,14 +1,15 @@
 {
   "common": {
     "name": "mumble-server",
-    "version": "0.1.0",
+    "version": "0.2.0",
+    "messagebox": true,
     "titleLang": {
       "en": "Mumble Server",
       "de": "Mumble-Server"
     },
     "desc": {
-      "en": "Read-only Mumble server monitoring with live channels, online users and session events.",
-      "de": "Mumble-Server überwachen mit Live-Kanälen, Online-Nutzern und Sitzungsereignissen."
+      "en": "Mumble server monitoring with live channels, session events and optional user moderation.",
+      "de": "Mumble-Server überwachen mit Live-Kanälen, Sitzungsereignissen und optionaler Moderation."
     },
     "authors": [
       "EvilEls"
@@ -52,16 +53,20 @@
     "iceHost": "127.0.0.1",
     "icePort": 6502,
     "iceSecret": "",
+    "moderationEnabled": false,
+    "iceWriteSecret": "",
     "serverId": 1,
     "pollSeconds": 15,
     "udpHost": "",
     "udpPort": 64738
   },
   "protectedNative": [
-    "iceSecret"
+    "iceSecret",
+    "iceWriteSecret"
   ],
   "encryptedNative": [
-    "iceSecret"
+    "iceSecret",
+    "iceWriteSecret"
   ],
   "instanceObjects": [
     {
