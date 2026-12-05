@@ -1,5 +1,7 @@
 # ioBroker.mumble-server
 
+[English](README.md) · [Deutsch](README.de.md)
+
 Mumble server monitoring with live channels, session activity and optional moderation in ioBroker.
 
 The adapter reads the official Mumble Ice interface and shows an overview in the ioBroker Admin sidebar. An optional Mumble UDP probe adds latency, user capacity and the configured bandwidth limit. Each adapter instance monitors one virtual Mumble server.
@@ -11,7 +13,7 @@ The adapter reads the official Mumble Ice interface and shows an overview in the
 - Searchable session list with channel, connection duration, client release and TCP or UDP ping.
 - Join, leave and channel-change events, with the most recent 100 retained in ioBroker.
 - Optional session controls for moving users, applying or lifting a server mute, and disconnecting a session.
-- English and German Admin UI with light and dark themes.
+- English and German Admin UI with light and dark themes. The interface follows the ioBroker Admin language and defaults to English.
 
 The adapter polls for changes, so a connection that starts and ends between polls can be missed. The first successful poll and the first poll after a detected restart or failed read establish a new baseline. Mumble usernames and channel names are stored in the relevant states. Client IPs, comments, certificates and chat content are excluded.
 

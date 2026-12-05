@@ -4,8 +4,10 @@ const assert = require('node:assert/strict');
 const dgram = require('node:dgram');
 const net = require('node:net');
 const { once } = require('node:events');
+const { readFileSync } = require('node:fs');
 const Module = require('node:module');
 const test = require('node:test');
+const vm = require('node:vm');
 const { ping } = require('../lib/ping');
 const { summarize, sessionEvents } = require('../lib/snapshot');
 const { moderationCommand } = require('../lib/moderation');
@@ -154,8 +156,7 @@ test('Ice reads with the read key and applies moderation with the separate write
                     }
                     case 'kickUser':
                         assert.equal(request.readInt(), 4);
-                        assert.match(request.readString(), /administrator/);
-                        changes.push('kick');
+                        changes.push(request.readString());
                         break;
                     default: assert.fail(method);
                 }
@@ -188,7 +189,11 @@ test('Ice reads with the read key and applies moderation with the separate write
         assert.equal(await client.moderate({ ...target, action: 'mute', muted: true }), 'success');
         assert.equal(await client.moderate({ ...target, action: 'mute', muted: false }), 'success');
         assert.equal(await client.moderate({ ...target, action: 'kick' }), 'success');
-        assert.deepEqual(changes, [{ channel: 2, mute: false }, { channel: 2, mute: true }, { channel: 2, mute: false }, 'kick']);
+        assert.equal(await client.moderate({ ...target, action: 'kick', language: 'de' }), 'success');
+        assert.deepEqual(changes, [
+            { channel: 2, mute: false }, { channel: 2, mute: true }, { channel: 2, mute: false },
+            'Disconnected by a Mumble administrator.', 'Ein Mumble-Administrator hat deine Verbindung getrennt.',
+        ]);
         const readOnly = connectIce(config);
         try {
             assert.equal(await readOnly.moderate({ ...target, action: 'kick' }), 'disabled');
@@ -216,8 +221,68 @@ test('moderation validates the session, action and target without forwarding ext
     assert.equal(moderationCommand({ ...target, action: 'move', channelId: 0 }), null);
     assert.equal(moderationCommand({ ...target, action: 'kick', session: '4' }), null);
     assert.deepEqual(moderationCommand({ ...target, action: 'kick', reason: '<script>' }), { ...target, action: 'kick' });
+    assert.deepEqual(moderationCommand({ ...target, action: 'kick', language: 'de' }), { ...target, action: 'kick', language: 'de' });
+    assert.deepEqual(moderationCommand({ ...target, action: 'kick', language: 'fr' }), { ...target, action: 'kick' });
     assert.deepEqual(moderationCommand({ ...target, action: 'move', channelId: 0, channelName: 'Root' }),
         { ...target, action: 'move', channelId: 0, channelName: 'Root' });
+});
+
+test('all Admin configuration and state labels are available in English and German', () => {
+    const config = require('../admin/jsonConfig.json');
+    const english = require('../admin/i18n/en/translations.json');
+    const german = require('../admin/i18n/de/translations.json');
+    for (const field of Object.values(config.items)) {
+        const label = field.label ?? field.text;
+        assert.ok(english[label] && german[label], label);
+    }
+    for (const object of metadata.instanceObjects) {
+        assert.ok(object.common.name.en && object.common.name.de, object._id);
+    }
+});
+
+test('the dashboard starts in English and follows supported ioBroker Admin languages', () => {
+    const source = readFileSync(require.resolve('../admin/dashboard.js'), 'utf8');
+    class Element {
+        dataset = {};
+        value = '';
+        children = [];
+        get childElementCount() { return this.children.length; }
+        addEventListener() {}
+        append(...items) { this.children.push(...items); }
+        replaceChildren(...items) { this.children = items; }
+    }
+    const elements = new Map();
+    const document = {
+        documentElement: new Element(),
+        createElement: () => new Element(),
+        getElementById(id) {
+            if (!elements.has(id)) elements.set(id, new Element());
+            return elements.get(id);
+        },
+        querySelectorAll: () => [],
+    };
+    const events = {};
+    let adminLanguage = 'de';
+    const socket = {
+        on(name, callback) { events[name] = callback; },
+        emit(command, ...args) {
+            if (command === 'authenticate') args[0](true, false);
+            if (command === 'getObject') args[1](null, { common: { language: adminLanguage } });
+            if (command === 'getStates') args[1](null, {});
+        },
+    };
+    vm.runInNewContext(source, {
+        document, URL, URLSearchParams, location: new URL('http://localhost/adapter/mumble-server/tab.html'),
+        navigator: { language: 'de-DE' }, matchMedia: () => ({ matches: false }), io: { connect: () => socket },
+    });
+    assert.equal(document.documentElement.lang, 'en');
+    assert.equal(elements.get('running').textContent, 'Unknown');
+    events.connect();
+    assert.equal(document.documentElement.lang, 'de');
+    assert.equal(elements.get('running').textContent, 'Unbekannt');
+    adminLanguage = 'fr';
+    events.reconnect();
+    assert.equal(document.documentElement.lang, 'en');
 });
 
 test('the adapter refuses disabled or overlapping moderation and refreshes after success', async () => {

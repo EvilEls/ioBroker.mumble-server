@@ -1,6 +1,6 @@
 {
   "name": "iobroker.mumble-server",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Mumble server monitoring, live channel occupancy and optional user moderation for ioBroker.",
   "author": "EvilEls",
   "license": "MIT",
@@ -12,6 +12,6 @@
     "@zeroc/ice": "3.8.3"
   },
   "repository": { "type": "git", "url": "https://github.com/EvilEls/ioBroker.mumble-server.git" },
-  "files": ["main.js", "lib", "admin", "io-package.json", "README.md", "LICENSE"],
+  "files": ["main.js", "lib", "admin", "io-package.json", "README.md", "README.de.md", "LICENSE"],
   "keywords": ["iobroker", "mumble", "murmur", "monitoring"]
 }

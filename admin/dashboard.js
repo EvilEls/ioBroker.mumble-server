@@ -18,6 +18,7 @@ const words = {
     disconnected: ['Cannot connect to ioBroker Admin.', 'Keine Verbindung zu ioBroker Admin.'],
     adapterStopped: ['The adapter is stopped. Showing the last known data.', 'Der Adapter ist gestoppt. Zuletzt bekannte Daten werden angezeigt.'],
     iceOnline: ['Ice connected', 'Ice verbunden'], iceOffline: ['Ice unavailable', 'Ice nicht erreichbar'],
+    iceError: ['Ice connection error', 'Fehler bei der Ice-Verbindung'],
     noChannels: ['No channels to show.', 'Keine Kanäle vorhanden.'],
     noUsers: ['No matching online users.', 'Keine passenden Online-Nutzer.'],
     noEvents: ['No activity recorded yet.', 'Bisher wurde keine Aktivität erfasst.'],
@@ -156,7 +157,9 @@ function renderUsers(channels) {
 
 function render() {
     const model = dashboard;
-    const message = transport === 'disconnected' ? t('disconnected') : alive === false ? t('adapterStopped') : model?.error;
+    const message = transport === 'disconnected' ? t('disconnected')
+        : alive === false ? t('adapterStopped')
+            : model?.error ? `${t('iceError')} · ${model.error}` : '';
     byId('notice').hidden = !message;
     byId('notice').textContent = message ?? '';
     byId('connection').textContent = t(model ? model.connected ? 'iceOnline' : 'iceOffline' : transport);
@@ -167,7 +170,8 @@ function render() {
     byId('latency').textContent = model?.pingMs == null ? '—' : `${model.pingMs} ms`;
     byId('version').textContent = model?.version ?? '—';
     byId('poll').replaceChildren(date(model?.lastPoll));
-    const moderationStatus = model?.moderation === 'writeSecretRequired' ? t('writeSecretRequired') : lastAction;
+    const moderationStatus = model?.moderation === 'writeSecretRequired' ? t('writeSecretRequired')
+        : lastAction ? `${t('success')} ${lastAction}` : '';
     byId('moderation-status').hidden = !moderationStatus;
     byId('moderation-status').textContent = moderationStatus;
     if (byId('moderation-dialog').open) updateModerationForm();
@@ -291,6 +295,7 @@ function submitModeration(event) {
     const { session, name, userId } = user;
     const action = byId('moderation-action').value;
     const command = { action, session, name, userId };
+    if (action === 'kick') command.language = language;
     if (action === 'mute') command.muted = !user.serverMuted;
     if (action === 'move') {
         const channel = channels.get(Number(byId('moderation-channel').value));
@@ -308,7 +313,7 @@ function submitModeration(event) {
         clearTimeout(timer);
         pending = false;
         if (response?.code === 'success') {
-            lastAction = t('success') + ' ' + user.name;
+            lastAction = user.name;
             byId('moderation-dialog').close();
             render();
         } else {
@@ -328,5 +333,5 @@ byId('moderation-action').addEventListener('change', updateModerationForm);
 byId('moderation-channel').addEventListener('change', updateModerationForm);
 byId('moderation-close').addEventListener('click', () => byId('moderation-dialog').close());
 byId('moderation-dialog').addEventListener('cancel', event => { if (pending) event.preventDefault(); });
-setLanguage(navigator.language);
+setLanguage('en');
 connect();
